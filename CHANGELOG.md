@@ -1,5 +1,127 @@
 # Changelog
 
+### 2.0.6
+
+**🎉 Released:**
+- 25th February 2026
+
+**🔨 Improvements:**
+- Addressed various GitHub CodeQL and code quality findings: removed unreachable code in tests, fixed file-not-closed in AI image captioning (`utils_ai.py`), renamed unused loop variables to `_`, removed duplicate and unused imports (e.g. `icecream` where unused, `shutil`, `deepcopy`, `ALLOWED_TYPES`), replaced bare `except:` with `except Exception:`, added explicit returns/raises where paths could fall through, and documented intentionally empty exception handlers
+- Test suite: 94 tests across 21 categories; added rate limit and throttle tests (Retry-After, 429 coordination, proactive throttle) for issue (#76)
+- Updated tests/README.md, .cursorrules, and AGENT.MD with rate-limit/throttle behaviour and current test coverage
+
+**🐞 Bug Fix:**
+- Rate limiting (HTTP 429) not handled for write operations and concurrent threads: All write/read paths now handle 429 with Retry-After parsing and cross-thread ban coordination; `update_page`, `query_data_source`, `get_collection`, `get_data_source`, `update_data_source` use the shared rate-limit wait; proactive throttle (~3 req/s) applied before each request to reduce 429s; row updates and delete/archive use the client wrapper so they benefit from retry and 429 handling (#76)
+- AI image captioning: image file is now always closed via `with open(...)` to avoid resource leaks and satisfy static analysis
+
+---
+
+### 2.0.5
+
+**🎉 Released:**
+- 22nd February 2026
+
+**🔨 Improvements:**
+- Updated notion-client (notion-sdk-py) dependency from 2.7.0 to 3.0.0 ([release notes](https://github.com/ramnes/notion-sdk-py/releases/tag/3.0.0))
+- Retry logic now uses SDK 3.0.0's `status` attribute with fallback to `status_code` for compatibility
+- Conflict error detection in `NotionDB.add_row` now uses `APIErrorCode.ConflictError` for SDK 3.0.0
+
+---
+
+### 2.0.4
+
+**🎉 Released:**
+- 4th February 2026
+
+**🔨 Improvements:**
+- Added `raise_on_error` parameter to `cli()` for programmatic use; when True, exceptions propagate so callers (e.g. web apps) can catch and handle errors (#73) Thanks @timotif!
+- Added comprehensive test coverage for NotionDB cache behavior, error handling, and programmatic CLI usage with 85 total test methods
+
+**🐞 Bug Fix:**
+- NotionDB: do not set rows cache when database fetch fails (timeout, 503, etc.), preventing duplicate entries when upload continues after a failed query (#72) Thanks @timotif!
+
+---
+
+### 2.0.3
+
+**🎉 Released:**
+- 1st December 2025
+
+**🔨 Improvements:**
+- Updated notion-client dependency from 2.5.0 to 2.7.0
+- Migrated to Notion API version 2025-09-03 with `data_sources` structure
+- Database properties now retrieved from `data_sources` endpoint
+- Schema updates now use `data_sources.update` endpoint
+- Database creation now uses `initial_data_source` parameter
+- Increased comprehensive test coverage to 78 test methods
+
+---
+
+### 2.0.2
+
+**🎉 Released:**
+- 11th October 2025
+
+**🐞 Bug Fix:**
+- Fixed `NotionDB.rows` property to fetch all pages from Notion API for large datasets (#64) Thanks @timotif!
+- Added pagination test with 250 rows to validate correct page fetching and caching (#64)
+- Made cache initialization thread-safe to prevent race conditions (#64)
+
+---
+
+### 2.0.1
+
+**🎉 Released:**
+- 10th October 2025
+
+**🔨 Improvements:**
+- Added thread-safe cache invalidation and race condition prevention for merge operations
+- Added comprehensive test coverage for date conversion and merge race condition prevention with 77 total test methods
+- Added large dataset simulation test (1000 rows) to validate merge functionality under high-volume scenarios
+
+**🐞 Bug Fix:**
+- Fixed date field API validation error where date dictionaries were being double-wrapped (#62)
+- Fixed critical merge functionality issue causing duplicates with large CSV files (#64)
+
+---
+
+### 2.0.0
+
+**🎉 Released:**
+- 8th October 2025
+
+**🔨 Improvements:**
+- Migrated from unofficial Notion private API to official [Notion API](https://developers.notion.com/)
+- Integrated [notion-sdk-py](https://github.com/ramnes/notion-sdk-py) library for official API support
+- Changed authentication from `token_v2` session cookies to official Notion integration tokens
+- Made `--url` parameter mandatory for all operations (database URL or page URL required)
+- Automatic database creation is no longer supported
+- Standardised API interactions following official Notion specifications (#54)
+- Better error handling with official API error codes and responses
+- Improved file upload reliability using official `file_uploads` endpoints
+- Better rate limiting using official API guidelines (#56)
+- Added `--delete-all-database-entries`: Archive all entries within a specified database with progress tracking (#48)
+- Enhanced `--url` validation with `Notion.so` domain and protocol validation
+- Improved `--token` format validation with user-friendly error messages
+- Added comprehensive test suite with 73 test methods across 18 test categories (#17)
+- Upgraded from Python 3.8 to Python 3.9
+- Updated to latest security patches across most dependencies
+- Improved build reproducibility across environments
+- Enhanced ephemeral build `local-test-build.sh` reliability
+- Improved codebase formatting
+
+---
+
+### 1.3.6
+
+**🎉 Released:**
+- 26th June 2025
+
+**🐞 Bug Fix:**
+- Fixed a CRDT-related issue in `submitTransaction` that was preventing payloads from being uploaded
+
+---
+
 ### 1.3.5
 
 **🎉 Released:**

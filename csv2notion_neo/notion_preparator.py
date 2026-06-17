@@ -1,3 +1,13 @@
+"""
+CSV2Notion Neo - Notion Upload Preparator
+
+This module validates and prepares CSV/JSON data and the target Notion database
+before conversion and upload. It runs a configurable pipeline of steps: image,
+icon, and mandatory column validation; merge and key-column handling; missing or
+unsupported column resolution; relation and status checks; and optional duplicate
+validation, aligning local data with the database schema per ConversionRules.
+"""
+
 import logging
 from typing import Callable, Dict, Iterable, List, Set, Tuple
 
@@ -5,7 +15,6 @@ from csv2notion_neo.local_data import LocalData
 from csv2notion_neo.notion_db import NotionDB
 from csv2notion_neo.utils_exceptions import NotionError
 from csv2notion_neo.utils_static import UNSETTABLE_TYPES, ConversionRules
-from icecream import ic
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +26,7 @@ class NotionPreparator(object):  # noqa: WPS214
         self.db = db
         self.csv = csv
         self.rules = conversion_rules
-        
+
     def prepare(self) -> None:
         steps: List[Callable[[], None]] = [
             self._validate_image_column,
@@ -43,7 +52,7 @@ class NotionPreparator(object):  # noqa: WPS214
             step()
 
     def _validate_image_column(self) -> None:
-        
+
         if self.rules.image_caption_column is None:
             return
 
@@ -111,7 +120,7 @@ class NotionPreparator(object):  # noqa: WPS214
                 logger.info(f"Adding missing columns to the DB: {missing_columns}")
                 self._add_columns(missing_columns)
             elif self.rules.fail_on_missing_columns:
-                raise NotionError(warn_text)
+                raise NotionError(f"Missing columns in Notion DB: {missing_columns}")
             else:
                 for column in missing_columns:
                     logger.warning(f"Column {column} would be skipped!")
@@ -183,7 +192,7 @@ class NotionPreparator(object):  # noqa: WPS214
             raise NotionError("Duplicate values found in DB key column.")
 
     def _validate_key_column(self, key_column: str) -> None:
-        
+
         if key_column not in self.db.columns:
             raise NotionError(f"Key column '{key_column}' does not exist in Notion DB.")
         if self.db.columns[key_column]["type"] != "title":
@@ -252,7 +261,7 @@ class NotionPreparator(object):  # noqa: WPS214
     def _get_wrong_status_values(self, column: str) -> Set[str]:
         col_values = set(self.csv.col_values(column))
         db_available_values = {
-            c["value"] for c in self.db.columns[column]["options"]  # type: ignore
+            c["name"] for c in self.db.columns[column]["options"]  # type: ignore
         } | {""}
 
         return col_values - db_available_values
